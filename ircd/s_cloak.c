@@ -183,6 +183,9 @@ int cloak_init(void)
 		cloak_count++;
 	}
 
+	if (ferror(fp))
+		sendto_flag(SCH_ERROR, "Error reading cloak database %s: %s",
+					CLOAKDB_PATH, strerror(errno));
 	fclose(fp);
 	sendto_flag(SCH_NOTICE, "Loaded %d cloak mappings from %s",
 				cloak_count, CLOAKDB_PATH);
@@ -207,8 +210,8 @@ int cloak_generate(aClient *cptr)
 
 	if (cptr->flags & FLAGS_GOTID)
 	{
-		size_t ilen = strlen(cptr->auth);
-		memcpy(hmac_input, cptr->auth, ilen);
+		size_t ilen = strlen(cptr->username);
+		memcpy(hmac_input, cptr->username, ilen);
 		hmac_input[ilen] = '\0';
 		memcpy(hmac_input + ilen + 1, real_ip, strlen(real_ip));
 		input_len = ilen + 1 + strlen(real_ip);
@@ -225,7 +228,7 @@ int cloak_generate(aClient *cptr)
 		int match = 0;
 
 		if (cptr->flags & FLAGS_GOTID)
-			match = !strcmp(entry->ident, cptr->auth) &&
+			match = !strcmp(entry->ident, cptr->username) &&
 					!strcmp(entry->real_ip, real_ip);
 		else
 			match = entry->ident[0] == '\0' &&
@@ -252,7 +255,7 @@ int cloak_generate(aClient *cptr)
 	entry = (aCloakEntry *)MyMalloc(sizeof(aCloakEntry));
 	strncpyzt(entry->hex, hex, sizeof(entry->hex));
 	if (cptr->flags & FLAGS_GOTID)
-		strncpyzt(entry->ident, cptr->auth, sizeof(entry->ident));
+		strncpyzt(entry->ident, cptr->username, sizeof(entry->ident));
 	else
 		entry->ident[0] = '\0';
 	strncpyzt(entry->real_ip, real_ip, sizeof(entry->real_ip));
@@ -264,6 +267,8 @@ int cloak_generate(aClient *cptr)
 apply:
 	snprintf(hostname, sizeof(hostname), "%s.%s", hex, CLOAK_SUFFIX);
 	build_cloak_ip(hex, &cptr->cloak_ip);
+	if (cptr->cloak_tmp)
+		MyFree(cptr->cloak_tmp);
 	cptr->cloak_tmp = mystrdup(hostname);
 
 	return 0;
@@ -301,6 +306,14 @@ void cloak_save(void)
 		}
 	}
 
+	if (ferror(fp))
+	{
+		sendto_flag(SCH_ERROR, "Error writing cloak database %s: %s",
+					tmppath, strerror(errno));
+		fclose(fp);
+		unlink(tmppath);
+		return;
+	}
 	fclose(fp);
 
 	if (rename(tmppath, CLOAKDB_PATH) != 0)
