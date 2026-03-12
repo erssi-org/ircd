@@ -79,6 +79,9 @@ RETSIGTYPE s_die(int s)
 #endif
 	logfiles_close();
 	ircd_writetune(tunefile);
+#ifdef SERVER_CLOAK
+	cloak_save();
+#endif
 	flush_connections(me.fd);
 #ifdef  UNIXPORT
 	{
@@ -187,6 +190,9 @@ void	server_reboot(void)
 	(void)closelog();
 #endif
 	logfiles_close();
+#ifdef SERVER_CLOAK
+	cloak_shutdown();
+#endif
 	for (i = 3; i < MAXCONNECTIONS; i++)
 		(void)close(i);
 	if (!(bootopt & (BOOT_TTY|BOOT_DEBUG)))
@@ -1087,6 +1093,13 @@ int	main(int argc, char *argv[])
 	setup_me(&me);
 	check_class();
 	ircd_writetune(tunefile);
+#ifdef SERVER_CLOAK
+	if (cloak_init() != 0)
+	{
+		fprintf(stderr, "FATAL: cloak_init() failed. Exiting.\n");
+		exit(-1);
+	}
+#endif
 	if (bootopt & BOOT_INETD)
 	    {
 		aClient	*tmp;
@@ -1274,6 +1287,9 @@ static	void	io_loop(void)
 	if (dorehash > 0)
 	    {	/* Only on signal, not on oper /rehash */
 		ircd_writetune(tunefile);
+#ifdef SERVER_CLOAK
+		cloak_save();
+#endif
 		(void)rehash(&me, &me, 1);
 		dorehash--;
 	    }
