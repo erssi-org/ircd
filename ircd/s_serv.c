@@ -1867,6 +1867,15 @@ static void report_fd(aClient *sptr, aClient *acptr, char *to)
 			   acptr->port, acptr->name,
 			   acptr->user ? acptr->user->username : acptr->auth,
 			   acptr->user ? timeofday - acptr->user->last : -1);
+#ifdef SERVER_CLOAK
+	if (IsCloaked(acptr) && IsAnOper(sptr))
+	{
+		sendto_one(sptr, ":%s NOTICE %s :Cloak info for %s: real IP %s",
+		           ME, sptr->name, acptr->name,
+		           inetntop(AF_INET6, (char *)&acptr->ip,
+		                    ipv6string, sizeof(ipv6string)));
+	}
+#endif
 }
 
 int	m_stats(aClient *cptr, aClient *sptr, int parc, char *parv[])
