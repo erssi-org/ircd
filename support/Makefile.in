@@ -128,6 +128,9 @@ FNAME_SCH_PREFIX = $(ircd_log_dir)/$(IRCD)
 IRCDDBG_PATH = $(ircd_log_dir)/$(IRCD).debug
 IAUTHDBG_PATH = $(ircd_log_dir)/$(IAUTH).debug
 
+# server cloak mapping database
+CLOAKDB_PATH = $(ircd_var_dir)/$(IRCD).cloak
+
 # Access mode for irc.
 irc_mode = 755
 
@@ -147,7 +150,8 @@ IRCD_COMMON_OBJS = bsd.o dbuf.o packet.o send.o match.o parse.o \
 IRCD_OBJS = channel.o class.o hash.o ircd.o list.o res.o s_auth.o \
               s_bsd.o s_conf.o s_debug.o s_err.o s_id.o s_misc.o s_numeric.o \
               s_send.o s_serv.o s_service.o s_user.o s_zip.o whowas.o \
-              res_init.o res_comp.o res_mkquery.o patricia.o s_cap.o s_sasl.o
+              res_init.o res_comp.o res_mkquery.o patricia.o s_cap.o s_sasl.o \
+              sha256.o s_cloak.o
 
 IAUTH_COMMON_OBJS = clsupport.o clmatch.o # This is a little evil
 IAUTH_OBJS = iauth.o a_conf.o a_io.o a_log.o \
@@ -372,6 +376,12 @@ s_cap.o: ../ircd/s_cap.c setup.h config.h ../common/struct_def.h
 
 s_sasl.o: ../ircd/s_sasl.c setup.h config.h ../common/struct_def.h
 	$(CC) $(S_CFLAGS) -c -o $@ ../ircd/s_sasl.c
+
+sha256.o: ../ircd/sha256.c ../ircd/sha256.h
+	$(CC) $(S_CFLAGS) -c -o $@ ../ircd/sha256.c
+
+s_cloak.o: ../ircd/s_cloak.c setup.h config.h ../common/struct_def.h ../ircd/sha256.h
+	$(CC) $(S_CFLAGS) -DCLOAKDB_PATH="\"$(CLOAKDB_PATH)\"" -c -o $@ ../ircd/s_cloak.c
 
 whowas.o: ../ircd/whowas.c setup.h config.h ../common/struct_def.h
 	$(CC) $(S_CFLAGS) -c -o $@ ../ircd/whowas.c
