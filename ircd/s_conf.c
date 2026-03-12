@@ -561,6 +561,9 @@ int	attach_Iline(aClient *cptr, struct hostent *hp, char *sockhost)
 		sprintf(uhost, "%s@%s", cptr->username, cptr->user->host);
 	}
 #ifdef SERVER_CLOAK
+	/* Server-side cloak for non-SASL users.
+	 * The !IsSASLAuthed guard handles SASL-authed users whose
+	 * service did not provide cloak data (parc < 7 in L message). */
 	else if (!IsSASLAuthed(cptr))
 	{
 		char cloak_ip_str[HOSTLEN + 1];
