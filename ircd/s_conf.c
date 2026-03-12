@@ -560,6 +560,30 @@ int	attach_Iline(aClient *cptr, struct hostent *hp, char *sockhost)
 		sprintf(uaddr, "%s@%s", cptr->username, cptr->user->sip);
 		sprintf(uhost, "%s@%s", cptr->username, cptr->user->host);
 	}
+#ifdef SERVER_CLOAK
+	else if (!IsSASLAuthed(cptr))
+	{
+		char cloak_ip_str[HOSTLEN + 1];
+		cloak_generate(cptr);
+		inetntop(AF_INET6, (void *)cptr->cloak_ip.s6_addr,
+		         cloak_ip_str, sizeof(cloak_ip_str));
+		if (cptr->user->sip)
+		{
+			MyFree(cptr->user->sip);
+		}
+		cptr->user->sip = mystrdup(cloak_ip_str);
+
+		strncpyzt(cptr->sockhost, cptr->cloak_tmp, HOSTLEN + 1);
+		strncpyzt(cptr->user->host, cptr->cloak_tmp, HOSTLEN + 1);
+		MyFree(cptr->cloak_tmp);
+		cptr->cloak_tmp = NULL;
+
+		SetCloaked(cptr);
+
+		sprintf(uaddr, "%s@%s", cptr->username, cptr->user->sip);
+		sprintf(uhost, "%s@%s", cptr->username, cptr->user->host);
+	}
+#endif
 	else
 	{
 		sprintf(uaddr, "%s@%s", cptr->username, sockhost);
