@@ -290,6 +290,7 @@ void cloak_save(void)
 					tmppath, strerror(errno));
 		return;
 	}
+	fchmod(fileno(fp), 0600);
 
 	for (i = 0; i < CLOAK_HASHSIZE; i++)
 	{
