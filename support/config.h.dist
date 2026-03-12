@@ -801,6 +801,45 @@
 #define SASL_CLOAK_IP_RANGE "fdf0:584f:e66b::/48"
 
 /*
+ * Server-side cloaking for non-SASL users.
+ * When defined, all non-SASL users get a cloaked hostname and
+ * a unique ULA IPv6 address derived from their ident+IP via HMAC-SHA256.
+ * SASL cloaking always takes priority over server-side cloaking.
+ */
+#define SERVER_CLOAK
+
+#ifdef SERVER_CLOAK
+/*
+ * HMAC-SHA256 secret key for cloak generation.
+ * MUST be changed from "change_me" before deployment.
+ * ircd will refuse to start if this is left as "change_me".
+ * Use a long random string (32+ characters recommended).
+ */
+#define CLOAK_SECRET      "change_me"
+
+/*
+ * Suffix appended to the 12-hex-char hash to form the cloaked hostname.
+ * Example: a3f7b2c19d4e.cloak.irc.al
+ */
+#define CLOAK_SUFFIX      "cloak.irc.al"
+
+/*
+ * ULA /48 range for server-generated cloak IPs.
+ * Must be different from SASL_CLOAK_IP_RANGE.
+ * The 12 hex chars from the hostname hash are used as the host part.
+ * Example: fd43:c988:7fc6:0000:a3f7:b2c1:9d4e
+ */
+#define CLOAK_ULA_RANGE   "fd43:c988:7fc6::/48"
+
+/*
+ * Time-to-live for cloak mapping entries (seconds).
+ * Entries older than this are pruned when the mapping file is loaded.
+ * Set to 0 to disable expiry (entries persist forever).
+ */
+#define CLOAK_ENTRY_TTL   (86400 * 365)
+#endif /* SERVER_CLOAK */
+
+/*
  ** Replaces IP addresses of linked servers and services by "255.255.255.255"
  */
 #define CLOAK_SERVER_ADDRESSES
@@ -962,6 +1001,18 @@
 
 #if defined(CLIENTS_CHANNEL) && !defined(CLIENTS_CHANNEL_LEVEL)
 #error define CLIENTS_CHANNEL_LEVEL
+#endif
+
+#if defined(SERVER_CLOAK)
+# if !defined(CLOAK_SECRET)
+#  error CLOAK_SECRET must be defined when SERVER_CLOAK is enabled
+# endif
+# if !defined(CLOAK_SUFFIX)
+#  error CLOAK_SUFFIX must be defined when SERVER_CLOAK is enabled
+# endif
+# if !defined(CLOAK_ULA_RANGE)
+#  error CLOAK_ULA_RANGE must be defined when SERVER_CLOAK is enabled
+# endif
 #endif
 
 #if defined(MINLOCALNICKLEN) && ((MINLOCALNICKLEN + 0) < 2)
