@@ -564,7 +564,10 @@ int	attach_Iline(aClient *cptr, struct hostent *hp, char *sockhost)
 	/* Server-side cloak for non-SASL users.
 	 * The !IsSASLAuthed guard handles SASL-authed users whose
 	 * service did not provide cloak data (parc < 7 in L message). */
-	else if (!IsSASLAuthed(cptr))
+	else if (!IsSASLAuthed(cptr) &&
+	         !IN6_IS_ADDR_LOOPBACK(&cptr->ip) &&
+	         !(IN6_IS_ADDR_V4MAPPED(&cptr->ip) &&
+	           cptr->ip.s6_addr[12] == 0x7f))
 	{
 		if (cloak_generate(cptr) == 0 && cptr->cloak_tmp)
 		{
